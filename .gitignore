@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Data volumes / ephemeral service state
+data/
+redpanda-data/
+opensearch-data/
+*.log
+
+# Generated (non-committed) run artifacts - report.json IS committed, raw logs are not
+run_artifacts/
+
+# OS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
