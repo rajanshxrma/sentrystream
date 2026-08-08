@@ -1,0 +1,24 @@
+title: Web path traversal attempt
+id: 7b6a2f0e-1a1c-4e5a-9c2a-1f3b8a2d0003
+name: web_path_traversal
+status: test
+description: >
+  Matches request paths containing directory-traversal sequences, plain and
+  URL-encoded. Deterministic string match - in this dataset it has zero
+  false positives because nothing in the benign traffic ever legitimately
+  contains "../" (see results/report.json).
+author: Rajan Sharma
+date: 2026-08-08
+logsource:
+  category: sentrystream_web
+detection:
+  selection:
+    path|contains:
+      - '../'
+      - '..%2f'
+      - '....//'
+  condition: selection
+level: high
+tags:
+  - attack.initial_access
+  - attack.t1190

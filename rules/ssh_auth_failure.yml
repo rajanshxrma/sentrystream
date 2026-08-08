@@ -1,0 +1,24 @@
+title: SSH authentication failure
+id: 7b6a2f0e-1a1c-4e5a-9c2a-1f3b8a2d0001
+name: ssh_auth_failure
+status: test
+description: >
+  Base selection rule for any failed SSH password authentication (valid or
+  invalid username). Used standalone as a raw signal, and as the building
+  block the brute-force threshold logic in detection/engine.py aggregates
+  over (Sigma's `correlation:` rule type is the spec-correct way to express
+  that threshold, but pysigma-backend-opensearch 2.0.3 raises
+  NotImplementedError for correlation rules - see
+  rules/ssh_brute_force_correlation.yml and the README for the real error).
+author: Rajan Sharma
+date: 2026-08-08
+logsource:
+  category: sentrystream_auth
+detection:
+  selection:
+    event_type: auth_failure
+  condition: selection
+level: low
+tags:
+  - attack.credential_access
+  - attack.t1110

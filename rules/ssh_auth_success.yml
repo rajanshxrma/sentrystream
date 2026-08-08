@@ -1,0 +1,19 @@
+title: SSH authentication success
+id: 7b6a2f0e-1a1c-4e5a-9c2a-1f3b8a2d0002
+status: test
+description: >
+  Base selection rule for a successful SSH password authentication. Used by
+  the "success after repeated failures" detection in detection/engine.py,
+  which looks back from each match here for prior ssh_auth_failure.yml hits
+  by the same user within a short window.
+author: Rajan Sharma
+date: 2026-08-08
+logsource:
+  category: sentrystream_auth
+detection:
+  selection:
+    event_type: auth_success
+  condition: selection
+level: informational
+tags:
+  - attack.credential_access

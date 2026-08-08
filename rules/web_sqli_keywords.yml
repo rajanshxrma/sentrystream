@@ -1,0 +1,29 @@
+title: SQL injection keyword in request path/query
+id: 7b6a2f0e-1a1c-4e5a-9c2a-1f3b8a2d0004
+name: web_sqli_keywords
+status: test
+description: >
+  Naive keyword match against common SQLi tokens - modeled on real public
+  Sigma web rules, which commonly include bare SQL keywords like "select"
+  and "union" in a |contains list. That naivety is deliberate: this project
+  measures the false-positive cost of it (see Results / Limitations).
+  A single bare keyword ("select") is enough to catch a legitimate
+  free-text search query and is the source of this pipeline's one
+  documented false positive.
+author: Rajan Sharma
+date: 2026-08-08
+logsource:
+  category: sentrystream_web
+detection:
+  selection:
+    path|contains:
+      - "union select"
+      - "or '1'='1"
+      - "drop table"
+      - "select"
+      - "--"
+  condition: selection
+level: medium
+tags:
+  - attack.initial_access
+  - attack.t1190

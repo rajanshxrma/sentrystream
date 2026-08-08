@@ -1,0 +1,26 @@
+# This is a spec-valid Sigma correlation rule (the "right" way to express
+# "N+ failed logins per user within a window") - it parses fine with
+# pysigma's SigmaCollection. It is NOT executed by this pipeline: converting
+# it with pysigma-backend-opensearch 2.0.3 raises
+#   NotImplementedError: Backend does not support correlation rules.
+# (reproduced in tests/unit/test_sigma_loader.py::test_correlation_rules_not_yet_supported_by_backend
+# so this stays true instead of going stale). detection/engine.py implements
+# the same event_count/group-by/timespan/gte semantics by hand in Python
+# against the docs matched by ssh_auth_failure.yml. Kept here as the
+# reference for what "real" Sigma-native support would look like once the
+# backend catches up.
+title: SSH brute force - N+ failures per user in 60s
+status: test
+correlation:
+  type: event_count
+  rules:
+    - ssh_auth_failure
+  group-by:
+    - user
+  timespan: 60s
+  condition:
+    gte: 5
+level: medium
+tags:
+  - attack.credential_access
+  - attack.t1110.001
