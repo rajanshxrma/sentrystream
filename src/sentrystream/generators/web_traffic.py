@@ -135,6 +135,32 @@ def sqli_probe(n: int = 6) -> int:
     return count
 
 
+# A payload from SQLI_QUERIES verified to always match web_sqli_keywords.yml
+# regardless of the case-sensitivity/URL-encoding gaps documented in the
+# README (its trailing "--" hits the rule's case-agnostic comment-marker
+# keyword). Exposed as a constant, not buried in a function, so
+# tests/unit/test_sigma_loader.py can assert against the literal value
+# instead of trusting a docstring not to go stale.
+SQLI_KNOWN_MATCH_QUERY = "/search?q=1%20UNION%20SELECT%20username,password%20FROM%20users--"
+assert SQLI_KNOWN_MATCH_QUERY in SQLI_QUERIES
+assert SQLI_KNOWN_MATCH_QUERY.endswith("--")
+
+
+def sqli_probe_known_match() -> int:
+    """Sends exactly SQLI_KNOWN_MATCH_QUERY - one payload guaranteed to
+    trip the rule. For a small, fixed-size smoke test (see tests/e2e),
+    relying on sqli_probe()'s random.choice across a 4-item pool where one
+    item ("1' OR '1'='1", which never ends in "--" and structurally can't
+    match - see README Results) is a documented miss gives a real,
+    reproduced-locally ~5.5% chance of drawing zero matching payloads at
+    n=2 - not a pipeline bug, but a test that shouldn't depend on that
+    roll. Deliberately not used by run_all()/scripts/run_pipeline.sh - the
+    full-scale real demo run stays exactly as random as its measured
+    results/report.json numbers assume."""
+    _raw_get(SQLI_KNOWN_MATCH_QUERY, config.UA_ATTACK)
+    return 1
+
+
 def run_all(seed: int | None = 42) -> dict:
     if seed is not None:
         random.seed(seed)

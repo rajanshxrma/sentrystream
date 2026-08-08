@@ -37,6 +37,23 @@ def test_web_sqli_query_includes_bare_select_keyword():
     assert "select" in rules["web_sqli_keywords"].lower()
 
 
+def test_sqli_known_match_canary_payload_hits_a_real_rule_keyword():
+    """Guards the fix for a real CI flake: tests/e2e's smoke test needs one
+    SQLi payload it can send that's *guaranteed* to match
+    web_sqli_keywords.yml, rather than trusting random.choice not to draw
+    only the documented miss (see web_traffic.sqli_probe_known_match). If
+    this ever stops being true - e.g. someone drops the bare "--" keyword
+    from the rule - the e2e test would go back to being flaky, silently."""
+    from sentrystream.generators.web_traffic import SQLI_KNOWN_MATCH_QUERY
+
+    rules = load_all_executable_rules()
+    # the converted Lucene query escapes "-" (a reserved query_string
+    # character) as "\-", so the case-agnostic "--" keyword appears as
+    # "\-\-" in the compiled query string - check for that, not the raw form
+    assert "\\-\\-" in rules["web_sqli_keywords"]
+    assert SQLI_KNOWN_MATCH_QUERY.endswith("--")
+
+
 def test_correlation_rules_not_yet_supported_by_backend():
     """Documents real, current tooling friction rather than letting the
     README's claim about it silently go stale: pysigma-backend-opensearch

@@ -58,6 +58,14 @@ def test_full_pipeline_generates_expected_alert_shapes(clean_test_indices, uniqu
     web_traffic.recon_scan(n=2)
     web_traffic.path_traversal_probe(n_each=1)
     web_traffic.sqli_probe(n=2)
+    # sqli_probe() alone was a real, reproduced-locally source of CI
+    # flakiness: it picks randomly from a 4-item payload pool where one
+    # variant is a documented, verified miss (see README Results and
+    # sqli_probe_known_match's docstring), which gives a ~5.5% chance at
+    # n=2 of drawing zero matching payloads and failing the assertion
+    # below for reasons that have nothing to do with the pipeline being
+    # broken. This smoke test should not depend on that roll.
+    web_traffic.sqli_probe_known_match()
 
     stop_event.set()
     ssh_thread.join(timeout=30)

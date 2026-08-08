@@ -8,7 +8,8 @@ import threading
 
 from opensearchpy import OpenSearch
 from opensearchpy.helpers import bulk
-from confluent_kafka import Consumer
+from confluent_kafka import Consumer, KafkaException
+from confluent_kafka.admin import AdminClient, NewTopic
 
 from sentrystream import config
 
@@ -75,7 +76,41 @@ def ensure_indices(client: OpenSearch, indices: list[str] | None = None) -> None
             client.indices.create(index=index, body=body)
 
 
+def ensure_topics(topics: list[str]) -> None:
+    """Explicitly creates any topic that doesn't exist yet, and *waits*
+    for that to actually land, before anyone subscribes.
+
+    This is a real fix for a real, reproduced bug, not defensive
+    boilerplate: relying on Redpanda's auto-topic-creation plus a
+    consumer subscribed to a not-yet-existing topic is a race
+    librdkafka can lose *silently*. A topic that doesn't exist at
+    subscribe time gets a handful of fast metadata-refresh retries
+    (~250ms apart, a small fixed count) before falling back to the slow
+    refresh interval (minutes) - so if that topic's first message
+    doesn't land until *after* the fast-retry window closes (which
+    happened here: the web-log producer's first message can be 10-15s
+    into a test, well after the ssh-log producer's, because the ssh and
+    web traffic generators run sequentially), the consumer never
+    rediscovers it and silently reads zero messages from it for the
+    rest of its life - no error, no warning, just an empty index. Caught
+    this by instrumenting consume_to_opensearch's poll loop directly and
+    watching one topic's messages never arrive while the other topic's
+    did, then confirming pre-creating both topics before subscribing
+    fixes it outright (see tests/integration for the regression test)."""
+    admin = AdminClient({"bootstrap.servers": config.KAFKA_BOOTSTRAP})
+    new_topics = [NewTopic(t, num_partitions=1, replication_factor=1) for t in topics]
+    futures = admin.create_topics(new_topics)
+    for topic, future in futures.items():
+        try:
+            future.result(15)
+        except KafkaException as exc:
+            # already exists is fine (idempotent); anything else is real
+            if "TOPIC_ALREADY_EXISTS" not in str(exc):
+                raise
+
+
 def make_consumer(topics: list[str], group_id: str) -> Consumer:
+    ensure_topics(topics)
     consumer = Consumer(
         {
             "bootstrap.servers": config.KAFKA_BOOTSTRAP,
