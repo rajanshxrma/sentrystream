@@ -1,0 +1,163 @@
+{
+  "pipeline": {
+    "auth_failures": 34,
+    "auth_successes": 15,
+    "ingested_auth_events": 49,
+    "ingested_web_events": 38,
+    "ssh_generator_stats": {
+      "benign_logins": 12,
+      "credential_stuffing_attempts": 12,
+      "fat_finger_attempts": 9,
+      "password_spray_attempts": 16
+    },
+    "web_generator_stats": {
+      "benign_requests": 16,
+      "recon_requests": 10,
+      "sqli_requests": 6,
+      "traversal_requests": 6
+    }
+  },
+  "rule_queries": {
+    "ssh_auth_failure": "event_type:auth_failure",
+    "ssh_auth_success": "event_type:auth_success",
+    "web_path_traversal": "path:(*..\\/* OR *..%2f* OR *....\\/\\/*)",
+    "web_sqli_keywords": "path:(*union\\ select* OR *or\\ '1'\\='1* OR *drop\\ table* OR *select* OR *\\-\\-*)"
+  },
+  "rules_executed": [
+    "ssh_auth_failure",
+    "ssh_auth_success",
+    "web_path_traversal",
+    "web_sqli_keywords"
+  ],
+  "ssh_brute_force_threshold_ablation": {
+    "attack_users_seen": [
+      "admin",
+      "backup",
+      "deploy",
+      "ftpuser",
+      "guest",
+      "oracle",
+      "postgres",
+      "root",
+      "test"
+    ],
+    "benign_users_seen": [
+      "auditor"
+    ],
+    "by_threshold": {
+      "10": {
+        "alerted_users": [
+          "admin"
+        ],
+        "credential_stuffing_target_detected": true,
+        "overall": {
+          "f1": 0.19999999999999998,
+          "fn": 8,
+          "fp": 0,
+          "fpr": 0.0,
+          "precision": 1.0,
+          "recall": 0.1111111111111111,
+          "tn": 1,
+          "tp": 1
+        },
+        "password_spray_users_detected": [],
+        "password_spray_users_missed": [
+          "backup",
+          "deploy",
+          "ftpuser",
+          "guest",
+          "oracle",
+          "postgres",
+          "root",
+          "test"
+        ]
+      },
+      "3": {
+        "alerted_users": [
+          "admin",
+          "auditor"
+        ],
+        "credential_stuffing_target_detected": true,
+        "overall": {
+          "f1": 0.1818181818181818,
+          "fn": 8,
+          "fp": 1,
+          "fpr": 1.0,
+          "precision": 0.5,
+          "recall": 0.1111111111111111,
+          "tn": 0,
+          "tp": 1
+        },
+        "password_spray_users_detected": [],
+        "password_spray_users_missed": [
+          "backup",
+          "deploy",
+          "ftpuser",
+          "guest",
+          "oracle",
+          "postgres",
+          "root",
+          "test"
+        ]
+      },
+      "5": {
+        "alerted_users": [
+          "admin",
+          "auditor"
+        ],
+        "credential_stuffing_target_detected": true,
+        "overall": {
+          "f1": 0.1818181818181818,
+          "fn": 8,
+          "fp": 1,
+          "fpr": 1.0,
+          "precision": 0.5,
+          "recall": 0.1111111111111111,
+          "tn": 0,
+          "tp": 1
+        },
+        "password_spray_users_detected": [],
+        "password_spray_users_missed": [
+          "backup",
+          "deploy",
+          "ftpuser",
+          "guest",
+          "oracle",
+          "postgres",
+          "root",
+          "test"
+        ]
+      }
+    }
+  },
+  "ssh_success_after_failures": {
+    "alerted_users": [
+      "auditor"
+    ],
+    "false_positive_note": "auditor is a real account performing a real (simulated) password typo-then-correct recovery, not an attack. The rule can't distinguish that from a successful brute force without more context (e.g. source reputation, MFA state) than a raw auth log carries.",
+    "false_positive_users": [
+      "auditor"
+    ],
+    "true_positive_users": []
+  },
+  "total_alerts_indexed": 16,
+  "web_path_traversal": {
+    "attack_requests_blocked_upstream_by_nginx": 3,
+    "false_positive_alerts": 0,
+    "false_positive_examples": [],
+    "note": "3 attack requests never reached the Sigma rule at all: nginx's own request-line parser rejected them with a bare 400 before $request_uri was populated, so the payload was never logged. Detection coverage here is bounded by what the upstream server chooses to log, not by the rule.",
+    "total_alerts": 3,
+    "true_positive_alerts": 3
+  },
+  "web_sqli_keywords": {
+    "false_positive_alerts": 1,
+    "false_positive_examples": [
+      {
+        "path": "/search?q=select+your+subscription+plan",
+        "user_agent": "sentrystream-legit-browser/1.0"
+      }
+    ],
+    "total_alerts": 5,
+    "true_positive_alerts": 4
+  }
+}
