@@ -1,0 +1,73 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: unit tests
+        run: pytest tests/unit -v
+
+  integration-and-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: bring up the stack
+        run: |
+          mkdir -p data/nginx-logs
+          docker compose up -d --build
+
+      - name: wait for redpanda
+        run: |
+          for i in $(seq 1 30); do
+            if docker exec sentrystream-redpanda rpk cluster health 2>/dev/null | grep -q "Healthy:.*true"; then
+              echo "redpanda healthy"; exit 0
+            fi
+            sleep 2
+          done
+          echo "redpanda never became healthy"; docker logs sentrystream-redpanda; exit 1
+
+      - name: wait for opensearch
+        run: |
+          for i in $(seq 1 40); do
+            if curl -sf http://localhost:9200/_cluster/health >/dev/null 2>&1; then
+              echo "opensearch healthy"; exit 0
+            fi
+            sleep 3
+          done
+          echo "opensearch never became healthy"; docker logs sentrystream-opensearch; exit 1
+
+      - name: create topics
+        run: docker exec sentrystream-redpanda rpk topic create logs.auth logs.web logs.alerts --brokers localhost:9092
+
+      - name: integration tests
+        run: pytest tests/integration -v -m "not slow"
+
+      - name: e2e test (full stack, real traffic, reduced scale)
+        run: pytest tests/e2e -v -m slow
+
+      - name: container logs on failure
+        if: failure()
+        run: |
+          docker compose logs --tail=200
