@@ -46,4 +46,6 @@ uv pip install -e ".[dev]"
 
 [CI](.github/workflows/ci.yml) provisions the same services for integration and reduced-scale end-to-end tests. The evaluation is based on a small local dataset with scenario-level labels. The detector queries a bounded set of indexed documents after ingestion. The lab produces traffic from a shared source, which limits what it can measure about source-IP correlation.
 
+If this helped you, starring the repo is the easiest way to help others find it.
+
 [MIT license](LICENSE)
